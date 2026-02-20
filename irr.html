@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student-Friendly IRR Calculator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            padding: 30px;
+            max-width: 800px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #4a6cf7;
+            color: white;
+        }
+
+        input {
+            width: 90%;
+            padding: 8px;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 10px 16px;
+            margin: 10px 5px;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+        }
+
+        .primary {
+            background: #4a6cf7;
+            color: white;
+        }
+
+        .secondary {
+            background: #ccc;
+        }
+
+        .danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            font-size: 18px;
+            background: white;
+            border-radius: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<h1>IRR Calculator (Student Version)</h1>
+
+<p style="text-align:center;">Enter investment (negative) and returns (positive)</p>
+
+<table id="cashflowTable">
+    <thead>
+        <tr>
+            <th>Year</th>
+            <th>Cash Flow (₹)</th>
+            <th>Remove</th>
+        </tr>
+    </thead>
+    <tbody id="tableBody">
+    </tbody>
+</table>
+
+<div style="text-align:center;">
+    <button class="secondary" onclick="addRow()">Add Year</button>
+    <button class="primary" onclick="calculateIRR()">Calculate IRR</button>
+</div>
+
+<div class="result" id="output"></div>
+
+<script>
+
+function addRow(value = "") {
+    const table = document.getElementById("tableBody");
+    const rowCount = table.rows.length;
+
+    const row = table.insertRow();
+
+    const cellYear = row.insertCell(0);
+    const cellCF = row.insertCell(1);
+    const cellRemove = row.insertCell(2);
+
+    cellYear.innerHTML = rowCount;
+    cellCF.innerHTML = `<input type="number" step="any" value="${value}">`;
+    cellRemove.innerHTML = `<button class="danger" onclick="removeRow(this)">X</button>`;
+}
+
+function removeRow(btn) {
+    const row = btn.parentNode.parentNode;
+    row.remove();
+    updateYears();
+}
+
+function updateYears() {
+    const rows = document.getElementById("tableBody").rows;
+    for (let i = 0; i < rows.length; i++) {
+        rows[i].cells[0].innerHTML = i;
+    }
+}
+
+function npv(rate, cashflows) {
+    return cashflows.reduce((total, cf, t) =>
+        total + cf / Math.pow(1 + rate, t), 0);
+}
+
+function irr(cashflows) {
+    let guess = 0.1;
+    let tol = 1e-8;
+    let maxIter = 100;
+
+    if (!cashflows.some(cf => cf > 0) || !cashflows.some(cf => cf < 0)) {
+        throw "Need at least one negative and one positive cash flow.";
+    }
+
+    let rate = guess;
+
+    for (let i = 0; i < maxIter; i++) {
+        let f = npv(rate, cashflows);
+
+        let df = cashflows.reduce((total, cf, t) => {
+            if (t === 0) return total;
+            return total - t * cf / Math.pow(1 + rate, t + 1);
+        }, 0);
+
+        if (Math.abs(df) < 1e-12) break;
+
+        let newRate = rate - f / df;
+
+        if (Math.abs(newRate - rate) < tol) return newRate;
+
+        rate = newRate;
+    }
+
+    throw "Calculation did not converge.";
+}
+
+function calculateIRR() {
+    try {
+        const rows = document.getElementById("tableBody").rows;
+        let cashflows = [];
+
+        for (let i = 0; i < rows.length; i++) {
+            let value = parseFloat(rows[i].cells[1].children[0].value);
+            if (isNaN(value)) throw "Please fill all cash flows.";
+            cashflows.push(value);
+        }
+
+        let result = irr(cashflows);
+
+        document.getElementById("output").innerHTML =
+            "Internal Rate of Return = <strong>" +
+            (result * 100).toFixed(4) + "%</strong>";
+
+    } catch (e) {
+        document.getElementById("output").innerHTML =
+            "<span style='color:red'>" + e + "</span>";
+    }
+}
+
+addRow(-1000);
+addRow(400);
+addRow(400);
+addRow(400);
+
+</script>
+
+</body>
+</html>
